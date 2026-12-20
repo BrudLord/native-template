@@ -31,7 +31,15 @@ public class Native {
     }
 
     private static MethodHandle findMethod(SymbolLookup symbolLookup, Method method) {
-        var address = symbolLookup.find(method.getName()).orElseThrow(() -> new RuntimeException("Не найдена функция " + method.getName()));
+        NativeName annotation = method.getAnnotation(NativeName.class);
+        String name;
+        if (annotation != null) {
+            name = annotation.value();
+        } else {
+            name = method.getName();
+        }
+
+        var address = symbolLookup.find(name).orElseThrow(() -> new RuntimeException("Не найдена функция " + name));
         var signature = toDescriptor(method);
         return Linker.nativeLinker().downcallHandle(address, signature);
     }
