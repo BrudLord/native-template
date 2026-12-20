@@ -10,11 +10,24 @@ import java.util.Map;
 
 public class Native {
     public static <T> T load(Path path, Class<T> interfaceClass) {
+        checkInterface(interfaceClass);
+        var symbolLookup = SymbolLookup.libraryLookup(path, Arena.global());
+        return createProxy(symbolLookup, interfaceClass);
+    }
+
+    public static <T> T load(String name, Class<T> interfaceClass) {
+        checkInterface(interfaceClass);
+        var symbolLookup = SymbolLookup.libraryLookup(name, Arena.global());
+        return createProxy(symbolLookup, interfaceClass);
+    }
+
+    private static void checkInterface(Class<?> interfaceClass) {
         if (!interfaceClass.isInterface()) {
             throw new IllegalArgumentException("Поддерживается только интерфейс");
         }
+    }
 
-        var symbolLookup = SymbolLookup.libraryLookup(path, Arena.global());
+    private static <T> T createProxy(SymbolLookup symbolLookup, Class<T> interfaceClass) {
         Map<Method, MethodHandle> handles = new HashMap<>();
         for (Method method : interfaceClass.getMethods()) {
             handles.put(method, findMethod(symbolLookup, method));
